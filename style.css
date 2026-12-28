@@ -742,15 +742,236 @@ tbody tr:hover {
   }
 }
 
-@media (max-width: 560px) {
-  .kpis,
-  .mini-kpis {
-    grid-template-columns: 1fr;
+@media (max-width: 680px) {
+  .app {
+    padding: 16px 12px 84px;
   }
-  .form-row {
-    grid-template-columns: 1fr;
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 18px;
   }
+
+  .brand {
+    gap: 11px;
+  }
+
+  .logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .brand h1 {
+    font-size: 1.08rem;
+  }
+
+  .subtitle {
+    font-size: 0.74rem;
+  }
+
+  .actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    gap: 7px;
+  }
+
+  .actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .actions .btn {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    min-height: 38px;
+  }
+
   .hide-sm {
     display: none;
+  }
+
+  /* KPIs em grade 2x2 compacta (parece app nativo) */
+  .kpis {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .kpi-card {
+    padding: 13px 13px;
+    border-radius: 12px;
+    gap: 4px;
+  }
+
+  .kpi-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.03em;
+  }
+
+  .kpi-value {
+    font-size: 1.12rem;
+  }
+
+  .kpi-value small {
+    font-size: 0.72rem;
+  }
+
+  .kpi-sub {
+    font-size: 0.7rem;
+    line-height: 1.25;
+  }
+
+  .kpi-badge {
+    font-size: 0.7rem;
+    padding: 2px 7px;
+  }
+
+  /* Mini KPIs em 2 colunas (último ocupa a largura toda se ímpar) */
+  .mini-kpis {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .mini-kpi {
+    padding: 11px 12px;
+  }
+
+  .mini-kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .mini-kpi strong {
+    font-size: 1rem;
+  }
+
+  /* Allocation */
+  .allocation-card {
+    padding: 13px 14px;
+    margin-bottom: 16px;
+  }
+
+  .allocation-legend {
+    gap: 8px 12px;
+    font-size: 0.72rem;
+  }
+
+  /* Tabs deslizáveis ocupando largura total */
+  .tabs {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 14px;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    flex: 1 0 auto;
+    text-align: center;
+    padding: 9px 13px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .panel-toolbar,
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .filter-group {
+    width: 100%;
+  }
+
+  .filter-select {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .rates-pills {
+    gap: 6px;
+  }
+
+  .rate-pill {
+    font-size: 0.72rem;
+    padding: 4px 9px;
+  }
+
+  /* Tabelas com rolagem suave e 1ª coluna fixa */
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+  }
+
+  table {
+    font-size: 0.8rem;
+  }
+
+  thead th,
+  tbody td {
+    padding: 10px 10px;
+  }
+
+  thead th:first-child,
+  tbody td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    z-index: 2;
+    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.25);
+  }
+
+  tbody tr:hover td:first-child {
+    background: var(--surface-hover);
+  }
+
+  /* Modais estilo bottom-sheet de app */
+  .modal-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .modal,
+  .modal-sm {
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 26px;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .field input,
+  .field select {
+    font-size: 16px; /* evita zoom automático no iOS */
+    min-height: 44px;
+  }
+
+  .modal-foot .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .toast {
+    left: 14px;
+    right: 14px;
+    bottom: 16px;
+    text-align: center;
   }
 }
