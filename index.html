@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meus Investimentos • B3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1>Meus Investimentos</h1>
+          <span class="subtitle" id="lastUpdateText">Carteira pessoal • B3</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="btnRefresh" title="Atualizar cotações via brapi.dev">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          <span>Atualizar</span>
+        </button>
+
+        <button class="btn btn-ghost" id="btnImportB3" title="Importar extrato de negociação da B3 (.xlsx ou .csv)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+          <span>Importar B3</span>
+        </button>
+        <input type="file" id="importB3File" accept=".xlsx,.xls,.csv" hidden />
+
+        <button class="btn btn-ghost" id="btnExport" title="Exportar backup JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hide-sm">Exportar</span>
+        </button>
+
+        <button class="btn btn-ghost" id="btnImport" title="Importar backup JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span class="hide-sm">Importar</span>
+        </button>
+        <input type="file" id="importFile" accept=".json" hidden />
+
+        <button class="btn btn-ghost btn-icon" id="btnSettings" title="Configurações da API">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button class="btn btn-primary" id="btnNewOp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Nova operação</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi-card">
+        <span class="kpi-label">Patrimônio Atual</span>
+        <strong class="kpi-value" id="kpiCurrent">R$ 0,00</strong>
+        <span class="kpi-sub" id="kpiAssetsCount">0 ativos na carteira</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Total Investido</span>
+        <strong class="kpi-value" id="kpiInvested">R$ 0,00</strong>
+        <span class="kpi-sub">Custo médio das posições</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Resultado (Lucro / Prejuízo)</span>
+        <strong class="kpi-value" id="kpiProfit">R$ 0,00</strong>
+        <span class="kpi-badge" id="kpiProfitPct">0,00%</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-label">Renda Estimada (Div. + RF)</span>
+        <strong class="kpi-value accent-green" id="kpiDivMonthly">R$ 0,00<small>/mês</small></strong>
+        <span class="kpi-sub" id="kpiDivYearly">R$ 0,00 / ano</span>
+      </div>
+    </section>
+
+    <section class="allocation-card" id="allocationSection" hidden>
+      <div class="section-head">
+        <h2>Alocação da Carteira</h2>
+        <div class="allocation-legend" id="allocationLegend"></div>
+      </div>
+      <div class="allocation-bar" id="allocationBar"></div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="portfolio">Carteira (B3)</button>
+      <button class="tab" data-tab="fixed">Renda Fixa</button>
+      <button class="tab" data-tab="dividends">Dividendos</button>
+      <button class="tab" data-tab="history">Histórico</button>
+    </nav>
+
+    <main>
+      <!-- Carteira -->
+      <section class="panel active" id="tab-portfolio">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ativo</th>
+                <th class="num">Qtd</th>
+                <th class="num">Preço Médio</th>
+                <th class="num">Preço Atual</th>
+                <th class="num">Total Atual</th>
+                <th class="num">Resultado</th>
+                <th class="num">Div. Est./mês</th>
+                <th class="num">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioBody"></tbody>
+          </table>
+          <div class="empty-state" id="portfolioEmpty" hidden>
+            <p>Nenhum ativo na carteira ainda.</p>
+            <button class="btn btn-primary" id="btnEmptyAdd">+ Registrar primeira compra</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Renda Fixa -->
+      <section class="panel" id="tab-fixed">
+        <div class="panel-toolbar">
+          <div class="rates-pills" id="ratesPills">
+            <span class="rate-pill">Selic: <strong id="pillSelic">--%</strong></span>
+            <span class="rate-pill">CDI: <strong id="pillCdi">--%</strong></span>
+            <span class="rate-pill">IPCA 12m: <strong id="pillIpca">--%</strong></span>
+          </div>
+          <button class="btn btn-primary btn-sm-pad" id="btnNewFixed">+ Nova Renda Fixa / Cofrinho</button>
+        </div>
+
+        <div class="mini-kpis" id="fixedMiniKpis">
+          <div class="mini-kpi">
+            <span>Saldo Atual (líq. estimado)</span>
+            <strong id="rfTotal">R$ 0,00</strong>
+          </div>
+          <div class="mini-kpi">
+            <span>Lucro Acumulado (líq.)</span>
+            <strong class="accent-green" id="rfGain">R$ 0,00</strong>
+          </div>
+          <div class="mini-kpi">
+            <span>Rendimento Est. / Mês (líq.)</span>
+            <strong class="accent-green" id="rfMonthly">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ativo / Cofrinho</th>
+                <th>Banco</th>
+                <th class="num">Aplicado / Saldo Hoje</th>
+                <th class="num">Taxa</th>
+                <th class="num">Est. / Mês (líq.)</th>
+                <th class="num">No Vencimento</th>
+                <th class="num">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="fixedBody"></tbody>
+          </table>
+          <div class="empty-state" id="fixedEmpty" hidden>
+            <p>Nenhum ativo de renda fixa ou cofrinho cadastrado.</p>
+            <button class="btn btn-primary" id="btnEmptyFixed">+ Adicionar Renda Fixa / Cofrinho</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Histórico -->
+      <section class="panel" id="tab-history">
+        <div class="filter-bar">
+          <div class="filter-group">
+            <select id="historyFilterTicker" class="filter-select" title="Filtrar por ativo">
+              <option value="">Todos os ativos</option>
+            </select>
+            <select id="historyFilterType" class="filter-select" title="Filtrar por tipo">
+              <option value="">Compra e Venda</option>
+              <option value="buy">Somente Compras</option>
+              <option value="sell">Somente Vendas</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" id="btnClearHistoryFilter" hidden>Limpar</button>
+          </div>
+          <span class="filter-summary" id="historySummary"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th>Ativo</th>
+                <th class="num">Qtd</th>
+                <th class="num">Preço Unit.</th>
+                <th class="num">Total</th>
+                <th>Obs.</th>
+                <th class="num">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+          <div class="empty-state" id="historyEmpty" hidden>
+            <p>Nenhuma operação registrada.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dividendos -->
+      <section class="panel" id="tab-dividends">
+        <div class="panel-toolbar">
+          <div class="div-info" style="margin-bottom:0">
+            Separação entre <strong>o que já caiu</strong> e sua <strong>estimativa</strong>. Frequência é uma referência média (empresas podem alterar).
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm-pad" id="btnNewDivEvent">+ Registrar recebido</button>
+            <button class="btn btn-ghost" id="btnImportB3Div" title="Importar Eventos ou Movimentação da B3 (.xlsx ou .csv)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+              <span>Importar Eventos/Mov. B3</span>
+            </button>
+            <input type="file" id="importB3DivFile" accept=".xlsx,.xls,.csv" hidden />
+          </div>
+        </div>
+
+        <div class="mini-kpis">
+          <div class="mini-kpi">
+            <span>Recebido na conta (Real)</span>
+            <strong class="accent-green" id="divReceivedTotal">R$ 0,00</strong>
+          </div>
+          <div class="mini-kpi">
+            <span>Provisionado (a receber)</span>
+            <strong style="color:var(--blue)" id="divProvisionedTotal">R$ 0,00</strong>
+          </div>
+          <div class="mini-kpi">
+            <span>Estimativa Mensal (média)</span>
+            <strong class="accent-green" id="divProjectedMonthly">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-bottom:10px">
+          <h2>Estimativa por Ativo e Frequência de Pagamento</h2>
+        </div>
+        <div class="table-wrap" style="margin-bottom:24px">
+          <table>
+            <thead>
+              <tr>
+                <th>Ativo</th>
+                <th>Frequência</th>
+                <th class="num">Qtd</th>
+                <th class="num">Div. Est. / Cota (mês)</th>
+                <th class="num">Mensal Estimado</th>
+                <th class="num">Anual Estimado</th>
+                <th class="num">Yield s/ Custo</th>
+              </tr>
+            </thead>
+            <tbody id="dividendsBody"></tbody>
+          </table>
+          <div class="empty-state" id="dividendsEmpty" hidden>
+            <p>Adicione ativos para ver a estimativa e frequência de dividendos.</p>
+          </div>
+        </div>
+
+        <div id="divEventsSection" hidden>
+          <div class="section-head" style="margin-bottom:10px">
+            <h2>Já Recebidos e Provisionados (Real)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pagamento</th>
+                  <th>Status</th>
+                  <th>Ativo</th>
+                  <th>Evento</th>
+                  <th class="num">Valor Líquido</th>
+                  <th class="num">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="divEventsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Nova Operação -->
+  <div class="modal-backdrop" id="opModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Nova Operação</h3>
+        <button class="btn-close" data-close="opModal">&times;</button>
+      </div>
+      <form id="opForm">
+        <div class="form-row">
+          <div class="field">
+            <label for="opType">Operação</label>
+            <select id="opType" required>
+              <option value="buy">Compra</option>
+              <option value="sell">Venda</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opCategory">Categoria</label>
+            <select id="opCategory" required>
+              <option value="Ação">Ação</option>
+              <option value="FII">FII</option>
+              <option value="ETF">ETF</option>
+              <option value="BDR">BDR</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="opTicker">Ticker (ex: PETR4, MXRF11)</label>
+            <input type="text" id="opTicker" placeholder="PETR4" required autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="opDate">Data</label>
+            <input type="date" id="opDate" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="opQty">Quantidade</label>
+            <input type="number" id="opQty" step="any" min="0.0001" placeholder="100" required />
+          </div>
+          <div class="field">
+            <label for="opPrice">Preço Unitário (R$)</label>
+            <input type="number" id="opPrice" step="0.01" min="0.01" placeholder="36.50" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="opDiv">Dividendo Est. / cota (mês, opcional)</label>
+            <input type="number" id="opDiv" step="0.0001" min="0" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label for="opNote">Observação (opcional)</label>
+            <input type="text" id="opNote" placeholder="Aporte mensal" />
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="opModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar operação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Editar Cotação / Dividendo -->
+  <div class="modal-backdrop" id="editAssetModal" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="editAssetTitle">Editar Ativo</h3>
+        <button class="btn-close" data-close="editAssetModal">&times;</button>
+      </div>
+      <form id="editAssetForm">
+        <input type="hidden" id="editTicker" />
+        <div class="field">
+          <label for="editCurrentPrice">Preço Atual Manual (R$)</label>
+          <input type="number" id="editCurrentPrice" step="0.01" min="0" placeholder="0.00" />
+        </div>
+        <div class="field">
+          <label for="editDivMonthly">Dividendo Estimado / cota (R$ por mês)</label>
+          <input type="number" id="editDivMonthly" step="0.0001" min="0" placeholder="0.00" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="editAssetModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Renda Fixa / Cofrinho -->
+  <div class="modal-backdrop" id="fixedModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="fixedModalTitle">Nova Renda Fixa / Cofrinho</h3>
+        <button class="btn-close" data-close="fixedModal">&times;</button>
+      </div>
+      <form id="fixedForm">
+        <input type="hidden" id="rfId" />
+        <div class="form-row">
+          <div class="field">
+            <label for="rfName">Nome do ativo</label>
+            <input type="text" id="rfName" placeholder="Ex: CDB XP 110% CDI, Cofrinho" required />
+          </div>
+          <div class="field">
+            <label for="rfInst">Corretora / Banco</label>
+            <input type="text" id="rfInst" placeholder="Ex: XP, BB, Nubank" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="rfDate">Data de aplicação</label>
+            <input type="date" id="rfDate" required />
+          </div>
+          <div class="field">
+            <label for="rfMaturity">Vencimento (opcional)</label>
+            <input type="date" id="rfMaturity" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rfAmount">Valor Aplicado Inicial (R$)</label>
+          <input type="number" id="rfAmount" step="0.01" min="0.01" placeholder="5000.00" required />
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="rfRateType">Indexador</label>
+            <select id="rfRateType" required>
+              <option value="cdi">% do CDI</option>
+              <option value="selic">% da Selic</option>
+              <option value="pre">Prefixado (% ao ano)</option>
+              <option value="ipca">IPCA + (% ao ano)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rfRateValue" id="rfRateLabel">Taxa (% do CDI)</label>
+            <input type="number" id="rfRateValue" step="0.01" min="0" placeholder="100" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="rfCapLimit">Teto da promoção (R$, opcional)</label>
+            <input type="number" id="rfCapLimit" step="0.01" min="0" placeholder="Ex: 5000" />
+          </div>
+          <div class="field">
+            <label for="rfExcessRate">Taxa acima do teto (opcional)</label>
+            <input type="number" id="rfExcessRate" step="0.01" min="0" placeholder="Ex: 100" />
+          </div>
+        </div>
+
+        <div class="field checkbox-field">
+          <label class="checkbox-label">
+            <input type="checkbox" id="rfTaxFree" />
+            <span>Isento de Imposto de Renda (LCI, LCA, CRI, CRA, Poupança)</span>
+          </label>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="fixedModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Movimentações de Renda Fixa / Cofrinho -->
+  <div class="modal-backdrop" id="rfMovModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="rfMovTitle">Movimentações</h3>
+        <button class="btn-close" data-close="rfMovModal">&times;</button>
+      </div>
+      <form id="rfMovForm">
+        <input type="hidden" id="rfMovItemId" />
+        <div class="form-row">
+          <div class="field">
+            <label for="rfMovType">Tipo</label>
+            <select id="rfMovType" required>
+              <option value="deposit">Aporte (+)</option>
+              <option value="withdraw">Resgate (−)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rfMovDate">Data</label>
+            <input type="date" id="rfMovDate" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="rfMovAmount">Valor (R$)</label>
+            <input type="number" id="rfMovAmount" step="0.01" min="0.01" placeholder="1000.00" required />
+          </div>
+          <div class="field">
+            <label for="rfMovNote">Observação (opcional)</label>
+            <input type="text" id="rfMovNote" placeholder="Depósito extra" />
+          </div>
+        </div>
+        <div class="modal-foot" style="margin-bottom:16px">
+          <button type="submit" class="btn btn-primary">+ Adicionar movimentação</button>
+        </div>
+      </form>
+      <div class="table-wrap" style="max-height:240px;overflow-y:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th class="num">Valor</th>
+              <th>Obs.</th>
+              <th class="num">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="rfMovBody"></tbody>
+        </table>
+        <div class="empty-state" id="rfMovEmpty" style="padding:20px" hidden>
+          <p>Nenhuma movimentação além do valor inicial.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Registrar Dividendo Recebido -->
+  <div class="modal-backdrop" id="divEventModal" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Registrar Dividendo / Provento</h3>
+        <button class="btn-close" data-close="divEventModal">&times;</button>
+      </div>
+      <form id="divEventForm">
+        <div class="form-row">
+          <div class="field">
+            <label for="evTicker">Ativo (ex: PETR4)</label>
+            <input type="text" id="evTicker" placeholder="PETR4" required autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="evDate">Data de pagamento</label>
+            <input type="date" id="evDate" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="evType">Tipo</label>
+            <select id="evType" required>
+              <option value="Dividendo">Dividendo</option>
+              <option value="JCP">JCP</option>
+              <option value="Rendimento">Rendimento (FII)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="evAmount">Valor Líquido (R$)</label>
+            <input type="number" id="evAmount" step="0.01" min="0.01" placeholder="30.00" required />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="divEventModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Configurações -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Configurações da API</h3>
+        <button class="btn-close" data-close="settingsModal">&times;</button>
+      </div>
+      <form id="settingsForm">
+        <div class="field">
+          <label for="brapiToken">Token gratuito da brapi.dev (opcional)</label>
+          <input type="text" id="brapiToken" placeholder="Cole seu token aqui" autocomplete="off" />
+          <small class="hint">
+            Ações como PETR4, VALE3, ITUB4 e MGLU3 funcionam sem token. Para qualquer ação/FII da B3, crie um token grátis em
+            <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">brapi.dev</a>.
+          </small>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" data-close="settingsModal">Fechar</button>
+          <button type="submit" class="btn btn-primary">Salvar token</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>
