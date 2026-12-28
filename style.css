@@ -602,6 +602,11 @@ tbody tr:hover {
   gap: 14px;
 }
 
+.empty-state[hidden],
+[hidden] {
+  display: none !important;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
