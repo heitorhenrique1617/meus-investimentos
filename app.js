@@ -1678,9 +1678,48 @@ const DRIVE_FOLDER_ID = '16Y1UsTR141y5Spj1MM11GyfJGp6LuOrQ';
 const DRIVE_FILE_NAME = 'meus-investimentos-save.json';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
+const DRIVE_TOKEN_KEY = 'meus_inv_drive_token';
+const DRIVE_EXP_KEY = 'meus_inv_drive_exp';
+
 let driveTokenClient = null;
 let driveAccessToken = null;
 let driveFileId = null;
+
+// Restaura sessão ativa do Drive se ainda estiver dentro da validade (~1h)
+(function restoreDriveSession() {
+  try {
+    const t = sessionStorage.getItem(DRIVE_TOKEN_KEY);
+    const exp = Number(sessionStorage.getItem(DRIVE_EXP_KEY) || 0);
+    if (t && exp > Date.now() + 30000) {
+      driveAccessToken = t;
+    } else {
+      sessionStorage.removeItem(DRIVE_TOKEN_KEY);
+      sessionStorage.removeItem(DRIVE_EXP_KEY);
+    }
+  } catch {
+    // ignora se sessionStorage indisponível
+  }
+})();
+
+function saveDriveSession(token, expiresInSec) {
+  driveAccessToken = token;
+  try {
+    sessionStorage.setItem(DRIVE_TOKEN_KEY, token);
+    sessionStorage.setItem(DRIVE_EXP_KEY, String(Date.now() + (Number(expiresInSec || 3600) * 1000)));
+  } catch {
+    // ignora
+  }
+}
+
+function clearDriveSession() {
+  driveAccessToken = null;
+  try {
+    sessionStorage.removeItem(DRIVE_TOKEN_KEY);
+    sessionStorage.removeItem(DRIVE_EXP_KEY);
+  } catch {
+    // ignora
+  }
+}
 
 function setDriveConnectedUI(connected) {
   const btnConn = document.getElementById('btnDriveConnect');
@@ -1693,37 +1732,34 @@ function setDriveConnectedUI(connected) {
   btnLoad.hidden = !connected;
 }
 
+if (driveAccessToken) {
+  setDriveConnectedUI(true);
+}
+
 function ensureDriveAuth(callback) {
   if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
     showToast('Aguarde um segundo e tente novamente (carregando Google...).');
     return;
   }
+  const onResp = (resp) => {
+    if (resp.error) {
+      showToast('Falha ao conectar no Google Drive.');
+      return;
+    }
+    saveDriveSession(resp.access_token, resp.expires_in);
+    setDriveConnectedUI(true);
+    if (callback) callback();
+  };
   if (!driveTokenClient) {
     driveTokenClient = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: DRIVE_SCOPE,
-      callback: (resp) => {
-        if (resp.error) {
-          showToast('Falha ao conectar no Google Drive.');
-          return;
-        }
-        driveAccessToken = resp.access_token;
-        setDriveConnectedUI(true);
-        if (callback) callback();
-      }
+      callback: onResp
     });
   } else {
-    driveTokenClient.callback = (resp) => {
-      if (resp.error) {
-        showToast('Falha ao conectar no Google Drive.');
-        return;
-      }
-      driveAccessToken = resp.access_token;
-      setDriveConnectedUI(true);
-      if (callback) callback();
-    };
+    driveTokenClient.callback = onResp;
   }
-  driveTokenClient.requestAccessToken({ prompt: driveAccessToken ? '' : 'consent' });
+  driveTokenClient.requestAccessToken({ prompt: '' });
 }
 
 async function findDriveSaveFile() {
@@ -1732,7 +1768,7 @@ async function findDriveSaveFile() {
     headers: { Authorization: `Bearer ${driveAccessToken}` }
   });
   if (res.status === 401) {
-    driveAccessToken = null;
+    clearDriveSession();
     setDriveConnectedUI(false);
     throw new Error('AUTH');
   }
