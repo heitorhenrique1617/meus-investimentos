@@ -1670,6 +1670,192 @@ document.getElementById('rfMovForm').addEventListener('submit', (e) => {
   showToast(`${type === 'deposit' ? 'Aporte' : 'Resgate'} registrado!`);
 });
 
+// ============================================================
+// Google Drive Sync (OAuth 2.0 • escopo mínimo drive.file)
+// ============================================================
+const GOOGLE_CLIENT_ID = '939138295180-2blt8d18q0d664u1375ddffeub38ao1u.apps.googleusercontent.com';
+const DRIVE_FOLDER_ID = '16Y1UsTR141y5Spj1MM11GyfJGp6LuOrQ';
+const DRIVE_FILE_NAME = 'meus-investimentos-save.json';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+let driveTokenClient = null;
+let driveAccessToken = null;
+let driveFileId = null;
+
+function setDriveConnectedUI(connected) {
+  const btnConn = document.getElementById('btnDriveConnect');
+  const btnSave = document.getElementById('btnDriveSave');
+  const btnLoad = document.getElementById('btnDriveLoad');
+  if (!btnConn) return;
+  btnConn.classList.toggle('connected', connected);
+  btnConn.querySelector('span:last-child').textContent = connected ? 'Drive ON' : 'Google Drive';
+  btnSave.hidden = !connected;
+  btnLoad.hidden = !connected;
+}
+
+function ensureDriveAuth(callback) {
+  if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+    showToast('Aguarde um segundo e tente novamente (carregando Google...).');
+    return;
+  }
+  if (!driveTokenClient) {
+    driveTokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: DRIVE_SCOPE,
+      callback: (resp) => {
+        if (resp.error) {
+          showToast('Falha ao conectar no Google Drive.');
+          return;
+        }
+        driveAccessToken = resp.access_token;
+        setDriveConnectedUI(true);
+        if (callback) callback();
+      }
+    });
+  } else {
+    driveTokenClient.callback = (resp) => {
+      if (resp.error) {
+        showToast('Falha ao conectar no Google Drive.');
+        return;
+      }
+      driveAccessToken = resp.access_token;
+      setDriveConnectedUI(true);
+      if (callback) callback();
+    };
+  }
+  driveTokenClient.requestAccessToken({ prompt: driveAccessToken ? '' : 'consent' });
+}
+
+async function findDriveSaveFile() {
+  const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc`, {
+    headers: { Authorization: `Bearer ${driveAccessToken}` }
+  });
+  if (res.status === 401) {
+    driveAccessToken = null;
+    setDriveConnectedUI(false);
+    throw new Error('AUTH');
+  }
+  if (!res.ok) throw new Error('LIST');
+  const data = await res.json();
+  if (data.files && data.files.length > 0) {
+    driveFileId = data.files[0].id;
+    return data.files[0];
+  }
+  return null;
+}
+
+async function saveToDrive() {
+  if (!driveAccessToken) {
+    ensureDriveAuth(saveToDrive);
+    return;
+  }
+  try {
+    showToast('Salvando no Google Drive...');
+    if (!driveFileId) await findDriveSaveFile();
+
+    const jsonContent = JSON.stringify(state, null, 2);
+
+    if (driveFileId) {
+      const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${driveAccessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: jsonContent
+      });
+      if (!res.ok) throw new Error('PATCH');
+      showToast('Carteira salva no Google Drive!');
+      return;
+    }
+
+    const createMultipart = async (useFolder) => {
+      const meta = {
+        name: DRIVE_FILE_NAME,
+        mimeType: 'application/json',
+        ...(useFolder ? { parents: [DRIVE_FOLDER_ID] } : {})
+      };
+      const boundary = '-------meusInvestimentosBoundary';
+      const body =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(meta)}\r\n` +
+        `--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+        `${jsonContent}\r\n--${boundary}--`;
+
+      return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${driveAccessToken}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body
+      });
+    };
+
+    let res = await createMultipart(true);
+    if (res.status === 403 || res.status === 404) {
+      res = await createMultipart(false);
+    }
+    if (!res.ok) throw new Error('CREATE');
+    const created = await res.json();
+    driveFileId = created.id;
+    showToast('Backup criado e salvo no Google Drive!');
+  } catch (err) {
+    if (err.message === 'AUTH') {
+      showToast('Sessão do Drive expirou. Clique em Google Drive para reconectar.');
+    } else {
+      showToast('Erro ao salvar no Google Drive.');
+    }
+  }
+}
+
+async function loadFromDrive(autoCheck = false) {
+  if (!driveAccessToken) {
+    ensureDriveAuth(() => loadFromDrive(autoCheck));
+    return;
+  }
+  try {
+    const file = await findDriveSaveFile();
+    if (!file) {
+      showToast(autoCheck ? 'Drive conectado! Clique em "Salvar Drive" para criar seu primeiro save.' : 'Nenhum save encontrado no Google Drive ainda.');
+      return;
+    }
+
+    const hasLocalData = state.operations.length > 0 || state.fixedIncome.length > 0 || state.dividendEvents.length > 0;
+    if (autoCheck && hasLocalData) {
+      if (!confirm('Encontrei um save no Google Drive. Deseja carregar e substituir os dados locais atuais?')) {
+        showToast('Drive conectado! Mantidos os dados locais.');
+        return;
+      }
+    }
+
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+      headers: { Authorization: `Bearer ${driveAccessToken}` }
+    });
+    if (!res.ok) throw new Error('DOWNLOAD');
+    const imported = await res.json();
+    if (!Array.isArray(imported.operations)) throw new Error('INVALID');
+
+    state = { ...defaultState(), ...imported };
+    saveState();
+    render();
+    showToast('Carteira carregada do Google Drive!');
+  } catch (err) {
+    if (err.message === 'AUTH') {
+      showToast('Sessão do Drive expirou. Reconecte.');
+    } else {
+      showToast('Erro ao carregar do Google Drive.');
+    }
+  }
+}
+
+document.getElementById('btnDriveConnect').addEventListener('click', () => {
+  ensureDriveAuth(() => loadFromDrive(true));
+});
+document.getElementById('btnDriveSave').addEventListener('click', saveToDrive);
+document.getElementById('btnDriveLoad').addEventListener('click', () => loadFromDrive(false));
+
 // Inicialização
 render();
 
