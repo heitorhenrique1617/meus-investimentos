@@ -45,6 +45,19 @@
         </button>
         <input type="file" id="importB3File" accept=".xlsx,.xls,.csv" hidden />
 
+        <button class="btn btn-ghost btn-drive" id="btnDriveConnect" title="Conectar ao Google Drive para salvar/carregar seus dados com segurança">
+          <span class="drive-dot" id="driveDot"></span>
+          <span>Google Drive</span>
+        </button>
+
+        <button class="btn btn-ghost btn-sm-pad" id="btnDriveSave" hidden title="Salvar carteira atual no Google Drive">
+          <span>Salvar Drive</span>
+        </button>
+
+        <button class="btn btn-ghost btn-sm-pad" id="btnDriveLoad" hidden title="Carregar carteira salva do Google Drive">
+          <span>Carregar Drive</span>
+        </button>
+
         <button class="btn btn-ghost" id="btnExport" title="Exportar backup JSON">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -612,7 +625,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
