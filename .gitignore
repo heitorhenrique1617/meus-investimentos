@@ -1,0 +1,9 @@
+# Dados e extratos pessoais — NUNCA subir para o GitHub
+Eventos/
+Extratros/
+Extratos/
+*.xlsx
+*.xls
+*.csv
+*.json
+.env
