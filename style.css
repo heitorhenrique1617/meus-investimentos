@@ -129,6 +129,19 @@ body {
   padding: 9px 10px;
 }
 
+.drive-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  display: inline-block;
+}
+
+.btn-drive.connected .drive-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+
 .btn-sm {
   padding: 5px 9px;
   font-size: 0.78rem;
