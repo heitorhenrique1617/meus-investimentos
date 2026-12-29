@@ -174,16 +174,19 @@
 
         <div class="mini-kpis" id="fixedMiniKpis">
           <div class="mini-kpi">
-            <span>Saldo Atual (líq. estimado)</span>
+            <span>Saldo Total (líq.)</span>
             <strong id="rfTotal">R$ 0,00</strong>
+            <small class="sub-val" id="rfGain">Total acumulado: +R$ 0,00</small>
           </div>
           <div class="mini-kpi">
-            <span>Lucro Acumulado (líq.)</span>
-            <strong class="accent-green" id="rfGain">R$ 0,00</strong>
+            <span>Rendeu Hoje (últ. d.ú.)</span>
+            <strong class="accent-green" id="rfToday">R$ 0,00</strong>
+            <small class="sub-val" id="rfTodayDate">-</small>
           </div>
           <div class="mini-kpi">
-            <span>Rendimento Est. / Mês (líq.)</span>
-            <strong class="accent-green" id="rfMonthly">R$ 0,00</strong>
+            <span>Rendeu no Mês</span>
+            <strong class="accent-green" id="rfMonth">R$ 0,00</strong>
+            <small class="sub-val" id="rfMonthlyEst">Est. mês cheio: R$ 0,00</small>
           </div>
         </div>
 
@@ -193,7 +196,8 @@
               <tr>
                 <th>Ativo / Cofrinho</th>
                 <th>Banco</th>
-                <th class="num">Aplicado / Saldo Hoje</th>
+                <th class="num">Total Hoje</th>
+                <th class="num">Hoje / No Mês</th>
                 <th class="num">Taxa</th>
                 <th class="num">Est. / Mês (líq.)</th>
                 <th class="num">No Vencimento</th>
@@ -627,6 +631,6 @@
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
