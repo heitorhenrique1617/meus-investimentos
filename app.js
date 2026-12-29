@@ -295,100 +295,91 @@ function computeFixedIncome() {
       : [];
 
     const ir = getIRRate(item.date, item.taxFree);
+    const currentMonthKey = today.slice(0, 7); // YYYY-MM
     let currentGross = item.amount;
     let totalDeposited = item.amount;
     let businessDays = 0;
     let usedHistory = false;
     let net1 = 0;
     let net2 = 0;
+    let todayYieldGross = 0;
+    let monthYieldGross = 0;
+    let lastYieldDate = '';
 
-    if (movements.length > 0) {
-      // Simulação dia a dia com aportes e resgates + regra de teto promocional
-      const series = item.rateType === 'selic' ? selicHist : cdiHist;
-      const pct1 = item.rateValue / 100;
-      const pct2 = excessRateVal / 100;
+    // Simulação unificada dia a dia (funciona com ou sem movimentações + teto promocional)
+    const series = item.rateType === 'selic' ? selicHist : cdiHist;
+    const pct1 = item.rateValue / 100;
+    const pct2 = excessRateVal / 100;
 
-      // Gera lista de dias úteis (real do BCB se cobrir a data inicial, senão seg-sex)
-      let bDays = [];
-      if (series.length > 0 && item.date && series[0].d <= item.date) {
-        bDays = series.filter((e) => e.d > item.date && e.d <= today);
-        usedHistory = true;
-      } else if (item.date && item.date < today) {
-        const cur = new Date(item.date + 'T00:00:00');
-        const end = new Date(today + 'T00:00:00');
-        const dailyApprox1 = (Math.pow(1 + annualRate / 100, 1 / 252) - 1) * 100;
+    let bDays = [];
+    if (series.length > 0 && item.date && series[0].d <= item.date) {
+      bDays = series.filter((e) => e.d > item.date && e.d <= today);
+      usedHistory = true;
+    } else if (item.date && item.date < today) {
+      const cur = new Date(item.date + 'T00:00:00');
+      const end = new Date(today + 'T00:00:00');
+      const dailyApprox1 = (Math.pow(1 + annualRate / 100, 1 / 252) - 1) * 100;
+      cur.setDate(cur.getDate() + 1);
+      while (cur <= end) {
+        const day = cur.getDay();
+        if (day !== 0 && day !== 6) {
+          bDays.push({ d: cur.toISOString().slice(0, 10), v: dailyApprox1, approx: true });
+        }
         cur.setDate(cur.getDate() + 1);
-        while (cur <= end) {
-          const day = cur.getDay();
-          if (day !== 0 && day !== 6) {
-            bDays.push({ d: cur.toISOString().slice(0, 10), v: dailyApprox1, approx: true });
-          }
-          cur.setDate(cur.getDate() + 1);
-        }
       }
-
-      let bal = item.amount;
-      let movIdx = 0;
-      const applyMovementsUpTo = (limitDate) => {
-        while (movIdx < movements.length && movements[movIdx].date <= limitDate) {
-          const mv = movements[movIdx];
-          if (mv.type === 'deposit') {
-            bal += mv.amount;
-            totalDeposited += mv.amount;
-          } else {
-            const take = Math.min(bal, mv.amount);
-            bal = Math.max(0, bal - take);
-            totalDeposited = Math.max(0, totalDeposited - mv.amount);
-          }
-          movIdx++;
-        }
-      };
-
-      for (const entry of bDays) {
-        applyMovementsUpTo(entry.d);
-        const t1 = hasCap ? Math.min(bal, capLimit) : bal;
-        const t2 = hasCap ? Math.max(0, bal - capLimit) : 0;
-        if (entry.approx) {
-          const r1 = Math.pow(1 + annualRate / 100, 1 / 252) - 1;
-          const r2 = excess ? Math.pow(1 + excess.annualRate / 100, 1 / 252) - 1 : 0;
-          bal += t1 * r1 + t2 * r2;
-        } else if (item.rateType === 'cdi' || item.rateType === 'selic') {
-          bal += t1 * (entry.v / 100) * pct1 + t2 * (entry.v / 100) * pct2;
-        } else {
-          const r1 = Math.pow(1 + annualRate / 100, 1 / 252) - 1;
-          const r2 = excess ? Math.pow(1 + excess.annualRate / 100, 1 / 252) - 1 : 0;
-          bal += t1 * r1 + t2 * r2;
-        }
-        businessDays++;
-      }
-
-      // Aplica movimentações feitas após o último dia útil (ex: fim de semana / hoje)
-      applyMovementsUpTo(today);
-
-      currentGross = bal;
-      const gainN = Math.max(0, currentGross - totalDeposited) * (1 - ir);
-      const cNet = totalDeposited + gainN;
-      net1 = hasCap ? Math.min(cNet, capLimit) : cNet;
-      net2 = hasCap ? Math.max(0, cNet - capLimit) : 0;
-    } else {
-      const g1 = calcGrowthFactor(item.date, today, item.rateType, item.rateValue, annualRate, cdiHist, selicHist);
-      const g2 = tier2Amount > 0
-        ? calcGrowthFactor(item.date, today, item.rateType, excessRateVal, excess.annualRate, cdiHist, selicHist)
-        : { factor: 1, businessDays: g1.businessDays, usedHistory: g1.usedHistory };
-
-      const gross1 = tier1Amount * g1.factor;
-      const gross2 = tier2Amount * g2.factor;
-      currentGross = gross1 + gross2;
-      businessDays = g1.businessDays;
-      usedHistory = g1.usedHistory;
-      net1 = tier1Amount + (gross1 - tier1Amount) * (1 - ir);
-      net2 = tier2Amount + (gross2 - tier2Amount) * (1 - ir);
     }
 
+    let bal = item.amount;
+    let movIdx = 0;
+    const applyMovementsUpTo = (limitDate) => {
+      while (movIdx < movements.length && movements[movIdx].date <= limitDate) {
+        const mv = movements[movIdx];
+        if (mv.type === 'deposit') {
+          bal += mv.amount;
+          totalDeposited += mv.amount;
+        } else {
+          const take = Math.min(bal, mv.amount);
+          bal = Math.max(0, bal - take);
+          totalDeposited = Math.max(0, totalDeposited - mv.amount);
+        }
+        movIdx++;
+      }
+    };
+
+    for (const entry of bDays) {
+      applyMovementsUpTo(entry.d);
+      const t1 = hasCap ? Math.min(bal, capLimit) : bal;
+      const t2 = hasCap ? Math.max(0, bal - capLimit) : 0;
+      let dayYield = 0;
+      if (!entry.approx && (item.rateType === 'cdi' || item.rateType === 'selic')) {
+        dayYield = t1 * (entry.v / 100) * pct1 + t2 * (entry.v / 100) * pct2;
+      } else {
+        const r1 = Math.pow(1 + annualRate / 100, 1 / 252) - 1;
+        const r2 = excess ? Math.pow(1 + excess.annualRate / 100, 1 / 252) - 1 : 0;
+        dayYield = t1 * r1 + t2 * r2;
+      }
+      bal += dayYield;
+      todayYieldGross = dayYield;
+      lastYieldDate = entry.d;
+      if (entry.d.slice(0, 7) === currentMonthKey) {
+        monthYieldGross += dayYield;
+      }
+      businessDays++;
+    }
+
+    // Aplica movimentações feitas após o último dia útil (ex: fim de semana / hoje)
+    applyMovementsUpTo(today);
+
+    currentGross = bal;
     const grossGain = currentGross - totalDeposited;
     const gainNet = grossGain * (1 - ir);
     const currentNet = totalDeposited + gainNet;
     const gainPct = totalDeposited > 0 ? (gainNet / totalDeposited) * 100 : 0;
+    const todayYieldNet = todayYieldGross * (1 - ir);
+    const monthYieldNet = monthYieldGross * (1 - ir);
+
+    net1 = hasCap ? Math.min(currentNet, capLimit) : currentNet;
+    net2 = hasCap ? Math.max(0, currentNet - capLimit) : 0;
 
     const mRate1 = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
     const mRate2 = excess ? Math.pow(1 + excess.annualRate / 100, 1 / 12) - 1 : 0;
@@ -444,6 +435,9 @@ function computeFixedIncome() {
       currentNet,
       gainNet,
       gainPct,
+      todayYieldNet,
+      monthYieldNet,
+      lastYieldDate,
       monthlyNet,
       yearlyNet,
       maturityNet,
@@ -718,11 +712,17 @@ function renderFixedTable(fixedList) {
   const rfInvested = fixedList.reduce((s, f) => s + (f.totalDeposited ?? f.amount), 0);
   const rfCurrent = fixedList.reduce((s, f) => s + f.currentNet, 0);
   const rfGain = rfCurrent - rfInvested;
+  const rfToday = fixedList.reduce((s, f) => s + (f.todayYieldNet || 0), 0);
+  const rfMonth = fixedList.reduce((s, f) => s + (f.monthYieldNet || 0), 0);
   const rfMonthly = fixedList.reduce((s, f) => s + f.monthlyNet, 0);
+  const latestDate = fixedList.map((f) => f.lastYieldDate).filter(Boolean).sort().pop() || '';
 
   document.getElementById('rfTotal').textContent = fmtBRL(rfCurrent);
-  document.getElementById('rfGain').textContent = `${rfGain >= 0 ? '+' : ''}${fmtBRL(rfGain)}`;
-  document.getElementById('rfMonthly').textContent = fmtBRL(rfMonthly);
+  document.getElementById('rfGain').textContent = `Total acumulado: ${rfGain >= 0 ? '+' : ''}${fmtBRL(rfGain)}`;
+  document.getElementById('rfToday').textContent = `${rfToday >= 0 ? '+' : ''}${fmtBRL(rfToday)}`;
+  document.getElementById('rfTodayDate').textContent = latestDate ? `Ref. ${fmtDate(latestDate)}` : 'Aguardando d.ú.';
+  document.getElementById('rfMonth').textContent = `${rfMonth >= 0 ? '+' : ''}${fmtBRL(rfMonth)}`;
+  document.getElementById('rfMonthlyEst').textContent = `Est. mês cheio: ${fmtBRL(rfMonthly)}`;
 
   if (fixedList.length === 0) {
     tbody.innerHTML = '';
@@ -745,6 +745,10 @@ function renderFixedTable(fixedList) {
         <td class="num">
           <strong>${fmtBRL(f.currentNet)}</strong>
           <span class="sub-val">${fmtBRL(f.totalDeposited ?? f.amount)} <span class="pos">(+${fmtBRL(f.gainNet)})</span></span>
+        </td>
+        <td class="num">
+          <strong class="accent-green">+${fmtBRL(f.todayYieldNet || 0)}</strong>
+          <span class="sub-val">Mês: +${fmtBRL(f.monthYieldNet || 0)}</span>
         </td>
         <td class="num">
           ${f.rateLabel}
